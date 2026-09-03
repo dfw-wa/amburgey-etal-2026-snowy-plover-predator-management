@@ -9,28 +9,13 @@ library(tidyverse); library(jagsUI); library(ggplot2); library(lubridate)
 ## Read in plover observation data.----
 #All nests and associated info
 firstalive <- read_csv("Data/SNPL_NestInfo_20062018.csv", show_col_types = FALSE) %>%
-  mutate(Date = mdy(Date))
+  mutate(Date = mdy(Date), Clutch_initiation_date = mdy(Clutch_initiation_date), Hatch_Date = mdy(Hatch_Date))
 #Encounter histories by nest
 enc.hist <- as.matrix(read_csv("Data/SNPL_Nest_EncounterHist.csv", show_col_types = FALSE))
 #First day of season each nest was alive
 First <- as.vector(unlist(read_csv("Data/SNPL_Nest_FirstAlive.csv", show_col_types = FALSE)))
 #Last day of season each nest was alive
 Last <- as.vector(unlist(read_csv("Data/SNPL_Nest_LastAlive.csv", show_col_types = FALSE)))
-
-## Plot hatching dates to look for patterns in timing at each site (Supplemental Materials Figure S3).----
-S3 <- firstalive %>%
-  dplyr::select(c("Nest_number","Site","Year","Date")) %>%
-  mutate(Month = month(Date)) %>%
-  as.data.frame(.) %>%
-  ggplot(., aes(x = Month)) +
-  geom_histogram(bins = 10) +
-  facet_wrap(c("Site","Year"), ncol = 5) +
-  ylab("Nest Count") +
-  theme(axis.text = element_text(size=15), axis.title = element_text(size=18), strip.text = element_text(size=15))
-
-png(filename="Results/NestCounts_YearSite.png", width = 10, height = 8, units = "in", res = 300)
-plot(S3)
-dev.off()
 
 ## Read in predator management data and expand to nest level covariate in each year (transformed to 1/0 in model code).----
 predmgmt <- read_csv("Data/SNPL_PMvariables_allsites.csv", show_col_types = FALSE) %>%
@@ -173,8 +158,7 @@ png(filename="Results/NestSurvival_RandomEffect.png", width = 10, height = 8, un
 plot(S2)
 dev.off()
 
-## Plotting nest survival estimates over years from model (Figure 2).----
-
+## Plot nest survival estimates over years from model (Figure 2).----
 #Create dataframe of results by each site and year of pred mgmt (or not)
 outdf2 <- cbind(as.data.frame(c(mean(out$sims.list$S[,1:3,], na.rm=TRUE),  #GY, 2006
                                 mean(out$sims.list$S[,4:5,], na.rm=TRUE),   #GY, 2007
@@ -283,7 +267,7 @@ outdf2 <- cbind(as.data.frame(c(mean(out$sims.list$S[,1:3,], na.rm=TRUE),  #GY, 
 # Add pred mgmt as a factor for plotting purposes
 PM <- read_csv("Data/SNPL_PMvariables_allsites.csv", show_col_types = FALSE) %>%
   inner_join(.,firstalive[,c("Site","Year","Nest_number")],by=c("Site","Year"), multiple = "all") %>%
-  select(Site,Year,Totaltake) %>%
+  dplyr::select(Site,Year,Totaltake) %>%
   group_by(Site,Year) %>%
   summarize(PMind = if_else(sum(Totaltake) > 0, 1, 0)) %>%
   pull(PMind)
@@ -348,4 +332,33 @@ outdf4 <- cbind(as.data.frame(c(mean(out$sims.list$S[,c(112:133,247:374),], na.r
 #For the entire incubation period, no PM vs. PM impact on nest survival
 (outdf4$`Mean Survival`[1])^40
 (outdf4$`Mean Survival`[2])^40
+
+## Plot date of discovery date by year by nest age by site (Supplemental Materials Figure S1).----
+#Get initial survey date plus days alive at that point
+S1 <- read_csv("Data/SNPL_DateNestFirstFound.csv",show_col_types = FALSE) %>%
+  mutate(Date = mdy(Date)) %>%
+  ggplot(., aes(x=as.numeric(as.factor(Date)), y=DaysAlive)) +
+  geom_point() +
+  facet_grid(Site~Year, scales = "free_x") +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank()) + xlab(c("Date First Found"))
+
+png(filename="Results/FirstFoundNests_YearSite.png", width = 10, height = 8, units = "in", res = 300)
+plot(S1)
+dev.off()
+
+## Plot hatching dates to look for patterns in timing of broods available at each site (Supplemental Materials Figure S4).----
+S4 <- firstalive %>%
+  dplyr::select(c("Nest_number","Site","Year","Date")) %>%
+  mutate(Month = month(Date)) %>%
+  as.data.frame(.) %>%
+  ggplot(., aes(x = Month)) +
+  geom_histogram(bins = 10) +
+  facet_wrap(c("Site","Year"), ncol = 5) +
+  ylab("Nest Count") +
+  theme(axis.text = element_text(size=15), axis.title = element_text(size=18), strip.text = element_text(size=15))
+
+png(filename="Results/HatchedCounts_YearSite.png", width = 10, height = 8, units = "in", res = 300)
+plot(S4)
+dev.off()
+
 
