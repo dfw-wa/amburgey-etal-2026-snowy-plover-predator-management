@@ -1,0 +1,37 @@
+
+model{
+
+  #Detection prior
+  p ~ dunif(0,1)
+  
+  for(j in 1:S){
+    #Site-specific intercept prior
+    pi[j] ~ dnorm(0,0.001)
+    #Predator management and day priors
+    a[x] ~ dnorm(0,0.001)
+  }
+  
+  for(j in 1:S){
+    for(i in 1:nbrood[j]){
+      for(t in f[site[i,j]]:(nocc-1)){
+        logit(phi[site[i,j],t]) <- pi[(j > 1) + 1] + a[1]*(PM[site[i,j]] > 0)*(j > 1) + a[2]*day[site[i,j],t] + a[3]*day[site[i,j],t]*day[site[i,j],t]
+      }#nocc
+    }#nbrood
+
+    #likelihood
+    for(i in 1:nbrood[j]){
+      z[site[i,j],f[site[i,j]]] <- y[site[i,j],f[site[i,j]]]                #truth on occasion 1
+      for(t in (f[site[i,j]]+1):nocc){                                      #occasion 2 through last occasion state
+        z[site[i,j],t] ~ dbin( mu1[site[i,j],t], z[site[i,j],t-1] )         #truth based on previous count and survival probability
+        mu1[site[i,j],t] <- phi[site[i,j],t-1] * (z[site[i,j],t-1] > 0)
+        y[site[i,j],t] ~ dbin( mu2[site[i,j],t], z[site[i,j],t] )           #observations conditional on true count and detection probability
+        mu2[site[i,j],t] <- p * (z[site[i,j],t] > 0)
+      }#nocc
+    }#nbrood
+
+    #derived parameters
+    mean.phi[j] <- 1/(1+exp(-pi[j]))        #logit transformation
+    
+  }#nsite
+  
+} 
