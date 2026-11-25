@@ -9,7 +9,8 @@ library(tidyverse); library(jagsUI); library(ggplot2); library(lubridate)
 ## Read in plover observation data.----
 #All nests and associated info
 firstalive <- read_csv("Data/SNPL_NestInfo_20062018.csv", show_col_types = FALSE) %>%
-  mutate(Date = mdy(Date), Clutch_initiation_date = mdy(Clutch_initiation_date), Hatch_Date = mdy(Hatch_Date))
+  mutate(Clutch_initiation_date = mdy(Clutch_initiation_date), Hatch_Date = mdy(Hatch_Date)) %>%
+  rename(Date = Clutch_initiation_date)
 #Encounter histories by nest
 enc.hist <- as.matrix(read_csv("Data/SNPL_Nest_EncounterHist.csv", show_col_types = FALSE))
 #First day of season each nest was alive
